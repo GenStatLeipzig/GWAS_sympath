@@ -1,0 +1,8 @@
+ldsc/munge_sumstats.py \
+  --sumstats STATS \
+  --snp snpid \
+  --merge-alleles /ldsc/ldscores_1000G_p3/hm3_no_MHC_alleles.list.txt \
+  --signed-sumstats beta,0 \
+  --info-min 0.9 \
+  --maf-min 0.01 \
+  --out OUT &

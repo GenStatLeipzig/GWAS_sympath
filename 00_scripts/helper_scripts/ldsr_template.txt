@@ -1,0 +1,5 @@
+ldsc/ldsc.py \
+  --h2 FILELIST \
+  --ref-ld-chr  ldsc/ldscores_1000G_p3/LDscore. \
+  --w-ld-chr  ldsc/ldscores_1000G_p3/LDscore. \
+  --out OUT
