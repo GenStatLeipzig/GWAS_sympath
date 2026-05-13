@@ -14,11 +14,13 @@ This repository contains analysis code used for the GWAS of CAP severity and sus
 
 All scripts are included in the 00_scripts folder. Results are written into appropriate folder at the projectpath level. 
 
-**00_source.R:** Included project parameters (file paths, quality control parameters, libraries, and helper functions)
+**00_source.R:** Includes project parameters (file paths, quality control parameters, libraries, and helper functions).
 
 **_main.R:** Includes the list of analysis scripts in order of execution.
 
-Summary statistics need to be deposited in folder 01_sumstats. Files should be named in the following pattern: GWAS_<phenotype>-<date>.tsv.gz
+**_data/:** Contains list of literature variants and a list of cytokine genes used by some of the annotation scripts.
+
+**01_sumstats/:** Folder to deposit the summary statistics in. An example for the expected naming of columns is given in this folder. Files should be named in the following pattern: GWAS_*phenotype*-*date*.tsv.gz
 
 ## Overview of analysis steps
 
