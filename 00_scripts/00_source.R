@@ -19,6 +19,7 @@ coloc_threshold <- 0.8
 gctaCall <- "PATH/gcta/gcta_1.92.0beta3/gcta_1.92.0beta3/gcta64"
 p_plink <- "" # sample reference for COJO, here we used a reference based on LIFE-Adult
 p_plink_exe <- "PATH/plink2.0/20241124/plink2_linux_x86_64_20241124/plink2" # plink executable file
+p_plink_1.9_exe <- "PATH/plink1.9/vs26819_stable_beta_7_11/plink_linux_x86_64_20250819/plink" # used for mergin that is not yet implemented in plink 2.0
 p_shapeit_exe <- "PATH/shapeit/bin/shapeit"
 f_rsid <- "PATH/regenie/rsids-v154-hg19.tsv.gz" # rsid data
 basicpath <- ""
@@ -26,6 +27,7 @@ basicpath <- ""
 # Common paths/variables --------------------------------------------------
 
 f_geno <- "" # common imputation of progress and life
+f_1kg <- "" # 1000Genomes genotypes used in PCA plot
 
 # data
 p_sample <- "_data/samplefiles/"
@@ -91,6 +93,13 @@ p_cyto <- "12_cytokine_lookup/"
 # hla imputation
 p_hla <- "13_hla/"
 p_hla_impu <- "_data/hla_imputation/chr_6/"
+
+# power analysis
+p_power <- "14_power/"
+
+# pca plot
+p_pca <- "15_pca_plot/"
+p_pca_prep <- paste0(p_pca, "prep/")
 
 #  R library and R packages -----------------------------------------------
 

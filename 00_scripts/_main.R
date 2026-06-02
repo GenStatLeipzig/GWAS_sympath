@@ -67,6 +67,10 @@ source("00_scripts/10_literature_lookup.R")
 source("00_scripts//02e_circosplot_publication.R") # needs candidate genes, therefore executed later
 source("00_scripts/11_cluster_figure.R")
 
+# pca plot
+source("00_scripts/15a_calculate_pca.R")
+source("00_scripts/15b_pca_plot.R")
+
 # GENE BASED ASSOCIATION TESTING ------------------------------------------
 
 source("00_scripts/12_cytokine_lookup.R")
@@ -75,6 +79,12 @@ source("00_scripts/12_cytokine_lookup.R")
 
 source("00_scripts/13a_hla_association.R")
 source("00_scripts/13b_hla_assoc_summary.R")
+
+
+# POWER ANALYSIS ----------------------------------------------------------
+
+source("00_scripts/14a_power_comparison_studysize.R")
+source("00_scripts/14b_power_expected_variants.R")
 
 # END ---------------------------------------------------------------------
 message("\n--------------------------\n")
