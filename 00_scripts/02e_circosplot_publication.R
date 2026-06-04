@@ -114,6 +114,9 @@ d_loci_raw[, label := map2_chr(cytoband, top_phenotype, ~ str_glue("{.x} - {.y}"
 d_loci_raw[!is.na(Gene), label := map2_chr(label, Gene, ~ str_glue("{.x}\n{.y}"))]
 # d_loci_raw[, label := map2_chr(cytoband, top_phenotype, ~ str_glue("{.x}\n{.y}"))]
 
+# update phenotype names
+d_loci_raw[, label := str_replace(label, "death", "mort_d28")]
+
 # BUILD CIRCOS PLOT -------------------------------------------------------
 
 message("\n--------------------------\n")

@@ -29,12 +29,12 @@ sug_sig <- 1e-6
 nom_sig <- 0.05
 
 pheno_renaming <- c(
-  "cc" = "Susceptibility",
-  "death_icu" = "Death or ICU",
-  "death" = "Death",
-  "sofa_d0" = "SOFA d0",
-  "sofa_d0_d4" = "SOFA d0 to d4",
-  "sofa_all" = "SOFA all days"
+  "cc" = "cc",
+  "death_icu" = "mort_icu_d28",
+  "death" = "mort_d28",
+  "sofa_d0" = "sofa_d0",
+  "sofa_d0_d4" = "sofa_d0_d4",
+  "sofa_all" = "sofa_all"
 )
 
 fn_out <- "clusterplot.pdf"
