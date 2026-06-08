@@ -31,13 +31,13 @@ d[str_starts(IID, "EUR"), group := "1000Genomes EUR"]
 d[str_starts(IID, "EAS"), group := "1000Genomes EAS"]
 d[str_starts(IID, "AFR"), group := "1000Genomes AFR"]
 d[`#FID` %in% samples_sympath[Case1Control0 == 0, `#FID`], group := "LIFE-Adult"]
-d[`#FID` %in% samples_sympath[Case1Control0 == 1, `#FID`], group := "PROGRESS"]
+d[`#FID` %in% samples_sympath[Case1Control0 == 1, `#FID`], group := "CAP studies"]
 # d[is.na(group), group := "NA"]
 d <- d[!is.na(group)]
 setorder(d, group)
 
 group_colors <- c(
-  "PROGRESS" = "red",
+  "CAP studies" = "red",
   "LIFE-Adult" = "blue",
   # "NA" = "black",
   "1000Genomes EUR" = "lightblue",
@@ -46,13 +46,14 @@ group_colors <- c(
 )
 
 group_alpha <- c(
-  "PROGRESS" = 0.2,
+	"CAP studies" = 0.2,
   "LIFE-Adult" = 0.2,
   # "NA" = 0,
   "1000Genomes EUR" = 1,
   "1000Genomes EAS" = 1,
   "1000Genomes AFR" = 1
 )
+
 
 
 # PLOTTING ALL ETHNICITIES ------------------------------------------------
