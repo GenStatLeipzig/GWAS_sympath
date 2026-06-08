@@ -32,7 +32,7 @@ max.cores <- 30
 
 
 study_long_name <- c(
-  "Sympath" = "Sympath",
+  "Sympath" = "Present study",
   "tian_2017" = "Tian et al. 2017",
   "campos_2021" = "Campos et al. 2021",
   "chen_2021_eur" = "Chen et al. 2021 (EUR)",
