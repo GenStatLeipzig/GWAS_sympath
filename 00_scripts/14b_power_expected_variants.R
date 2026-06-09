@@ -29,6 +29,7 @@ f_proxy <- paste0(p_lit_lookup, "proxy_snps.csv")
 remove_covid <- TRUE # remove studies investigating covid infections rather than pneumonia
 
 cr <- 0.2283816 # case rate in sympath
+filter_qc <- TRUE
 
 # list of non-susceptibility phenotypes to remove
 severity_phenos <- c(
@@ -62,7 +63,7 @@ if (remove_covid) {
 # SNP LOOKUP IN SYMPATH CASE-CONTROL --------------------------------------
 
 proxies <- fread(f_proxy)
-d_cc <- load_data(f_cc, qc_filter = FALSE, parallelization = FALSE)
+d_cc <- load_data(f_cc, qc_filter = filter_qc, parallelization = FALSE)
 
 power <- foreach(snp = unique(lit$SNP)) %do% {
   l_snp <- copy(snp)
@@ -115,6 +116,9 @@ power[.N, Power_at_Alpha_0.05 := round(sum2, 2)]
 fn_out <- "expeced_number_discovered_variants.xlsx"
 if (remove_covid) {
   fn_out <- str_replace(fn_out, ".xlsx", "_covid_removed.xlsx")
+}
+if (!filter_qc) {
+	fn_out <- str_replace(fn_out, ".xlsx", "_unfiltered.xlsx")
 }
 
 WriteXLS(
