@@ -27,9 +27,9 @@ f_cc <- paste0(p_data, "GWAS_cc-2026-03-04.tsv.gz")
 f_proxy <- paste0(p_lit_lookup, "proxy_snps.csv")
 
 remove_covid <- TRUE # remove studies investigating covid infections rather than pneumonia
+filter_qc <- FALSE
 
 cr <- 0.2283816 # case rate in sympath
-filter_qc <- TRUE
 
 # list of non-susceptibility phenotypes to remove
 severity_phenos <- c(
@@ -40,10 +40,15 @@ severity_phenos <- c(
   "Disease severity: Hospitalized"
 )
 
+# list of covid phenotypes to remove
+
 covid_phenos <- c(
   "Infection susceptibility: Reported infection",
   "Infection susceptibility: Hospitalized, Reported infection",
   "Infection susceptibility: Critical illness, Hospitalized, Reported infection",
+  "Hospitalized",
+  "Critical illness",
+  "Reported infection",
   "severe COVID-19"
 )
 
@@ -65,37 +70,44 @@ if (remove_covid) {
 proxies <- fread(f_proxy)
 d_cc <- load_data(f_cc, qc_filter = filter_qc, parallelization = FALSE)
 
-power <- foreach(snp = unique(lit$SNP)) %do% {
-  l_snp <- copy(snp)
-  if (snp %in% proxies$lit_snp) {
-    snp <- proxies[lit_snp == snp, proxy_snp]
-  }
+power <- foreach(snp = unique(lit$SNP)) %do%
+  {
+    l_snp <- copy(snp)
+    if (snp %in% proxies$lit_snp) {
+      snp <- proxies[lit_snp == snp, proxy_snp]
+    }
 
-  d_tmp <- d_cc[markerID == snp, .(markerID, chr, pos, effect_allele, other_allele, betaFEM, seFEM, N, maf)]
-  if (nrow(d_tmp) == 0) {
-    d_tmp <- copy(add_row(d_tmp)) # use copy to prevent warning messages when assigning lit_snp
-  }
-  d_tmp[, literature_snp := l_snp]
-  setcolorder(d_tmp, "literature_snp")
+    d_tmp <- d_cc[
+      markerID == snp,
+      .(markerID, chr, pos, effect_allele, other_allele, betaFEM, seFEM, N, maf)
+    ]
+    if (nrow(d_tmp) == 0) {
+      d_tmp <- copy(add_row(d_tmp)) # use copy to prevent warning messages when assigning lit_snp
+    }
+    d_tmp[, literature_snp := l_snp]
+    setcolorder(d_tmp, "literature_snp")
 
-  # calculate power
-  if (!is.na(d_tmp$betaFEM)) {
-    pow <- genpwr.calc(
-      calc = "power",
-      model = "logistic",
-      N = d_tmp$N,
-      MAF = d_tmp$maf,
-      Alpha = c(5e-8, 0.05),
-      Case.Rate = cr,
-      OR = exp(d_tmp$betaFEM),
-      Test.Model = "Additive",
-      True.Model = "Additive"
-    )
-    setDT(pow)
-    d_tmp <- cbind(d_tmp, pow[, .(`Power_at_Alpha_5e-08`, Power_at_Alpha_0.05)])
+    # calculate power
+    if (!is.na(d_tmp$betaFEM)) {
+      pow <- genpwr.calc(
+        calc = "power",
+        model = "logistic",
+        N = d_tmp$N,
+        MAF = d_tmp$maf,
+        Alpha = c(5e-8, 0.05),
+        Case.Rate = cr,
+        OR = exp(d_tmp$betaFEM),
+        Test.Model = "Additive",
+        True.Model = "Additive"
+      )
+      setDT(pow)
+      d_tmp <- cbind(
+        d_tmp,
+        pow[, .(`Power_at_Alpha_5e-08`, Power_at_Alpha_0.05)]
+      )
+    }
+    d_tmp
   }
-  d_tmp
-}
 power <- rbindlist(power, fill = TRUE)
 power <- power[!is.na(`Power_at_Alpha_5e-08`) & !is.na(Power_at_Alpha_0.05)]
 setorder(power, "Power_at_Alpha_5e-08")
@@ -118,7 +130,7 @@ if (remove_covid) {
   fn_out <- str_replace(fn_out, ".xlsx", "_covid_removed.xlsx")
 }
 if (!filter_qc) {
-	fn_out <- str_replace(fn_out, ".xlsx", "_unfiltered.xlsx")
+  fn_out <- str_replace(fn_out, ".xlsx", "_unfiltered.xlsx")
 }
 
 WriteXLS(
@@ -134,4 +146,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)
