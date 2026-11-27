@@ -31,9 +31,10 @@ future::plan(multisession, workers = max.cores)
 message("\n--------------------------\n")
 message("Loading data...\n")
 
-d <- foreach(infile = fl) %dofuture% {
-  d_tmp <- load_data(paste0(p_data, infile))
-}
+d <- foreach(infile = fl) %dofuture%
+  {
+    d_tmp <- load_data(paste0(p_data, infile))
+  }
 future::plan(sequential)
 
 names(d) <- str_match(fl, "^GWAS_([^-]+)-\\d")[, 2]
@@ -43,17 +44,18 @@ names(d) <- str_match(fl, "^GWAS_([^-]+)-\\d")[, 2]
 message("\n--------------------------\n")
 message("Extracting maximal sample sizes...\n")
 
-result <- foreach(pheno = names(d)) %do% {
-  d_tmp <- d[[pheno]]
-  res <- data.table(
-    phenotype = pheno,
-    n.total = max(d_tmp$N, na.rm = TRUE)
-  )
-  res <- res[, map(.SD, ~ ifelse(is.infinite(.x), NA, .x))]
-  res <- res[, map(.SD, ~ ifelse(is.na(.x), 0, .x))]
+result <- foreach(pheno = names(d)) %do%
+  {
+    d_tmp <- d[[pheno]]
+    res <- data.table(
+      phenotype = pheno,
+      n.total = max(d_tmp$N, na.rm = TRUE)
+    )
+    res <- res[, map(.SD, ~ ifelse(is.infinite(.x), NA, .x))]
+    res <- res[, map(.SD, ~ ifelse(is.na(.x), 0, .x))]
 
-  res
-}
+    res
+  }
 result <- rbindlist(result)
 
 # OUTPUT ------------------------------------------------------------------
@@ -71,4 +73,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

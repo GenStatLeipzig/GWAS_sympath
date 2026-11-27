@@ -30,8 +30,14 @@ d <- fread(f_eigenvec)
 d[str_starts(IID, "EUR"), group := "1000Genomes EUR"]
 d[str_starts(IID, "EAS"), group := "1000Genomes EAS"]
 d[str_starts(IID, "AFR"), group := "1000Genomes AFR"]
-d[`#FID` %in% samples_sympath[Case1Control0 == 0, `#FID`], group := "LIFE-Adult"]
-d[`#FID` %in% samples_sympath[Case1Control0 == 1, `#FID`], group := "CAP studies"]
+d[
+  `#FID` %in% samples_sympath[Case1Control0 == 0, `#FID`],
+  group := "LIFE-Adult"
+]
+d[
+  `#FID` %in% samples_sympath[Case1Control0 == 1, `#FID`],
+  group := "CAP studies"
+]
 # d[is.na(group), group := "NA"]
 d <- d[!is.na(group)]
 setorder(d, group)
@@ -46,14 +52,13 @@ group_colors <- c(
 )
 
 group_alpha <- c(
-	"CAP studies" = 0.2,
+  "CAP studies" = 0.2,
   "LIFE-Adult" = 0.2,
   # "NA" = 0,
   "1000Genomes EUR" = 1,
   "1000Genomes EAS" = 1,
   "1000Genomes AFR" = 1
 )
-
 
 
 # PLOTTING ALL ETHNICITIES ------------------------------------------------
@@ -67,7 +72,10 @@ ggsave(paste0(p_pca, "pca_all_ethnicities.pdf"))
 
 # PLOTTING EUROPEANS ONLY -------------------------------------------------
 
-ggplot(data = d[!group %in% c("1000Genomes EAS", "1000Genomes AFR")], aes(x = PC1, y = PC2, colour = group)) +
+ggplot(
+  data = d[!group %in% c("1000Genomes EAS", "1000Genomes AFR")],
+  aes(x = PC1, y = PC2, colour = group)
+) +
   geom_point() +
   scale_colour_manual(values = group_colors)
 
@@ -77,14 +85,14 @@ ggsave(paste0(p_pca, "pca_eur.pdf"))
 # COMBINED PLOT WITH INSET ------------------------------------------------
 
 ggplot(data = d, aes(x = PC1, y = PC2, colour = group, alpha = group)) +
-	geom_point() +
-	scale_colour_manual(values = group_colors) +
-	scale_alpha_manual(values = group_alpha) + 
-	geom_magnify(
-		from = c(xmin = -0.005, xmax = 0.0025, ymin = -0.005, ymax = 0.005),
-		to = c(xmin = 0.02, xmax = 0.035, ymin = -0.04, ymax = -0.02),
-		aspect = "fixed"
-	)
+  geom_point() +
+  scale_colour_manual(values = group_colors) +
+  scale_alpha_manual(values = group_alpha) +
+  geom_magnify(
+    from = c(xmin = -0.005, xmax = 0.0025, ymin = -0.005, ymax = 0.005),
+    to = c(xmin = 0.02, xmax = 0.035, ymin = -0.04, ymax = -0.02),
+    aspect = "fixed"
+  )
 
 ggsave(paste0(p_pca, "pca_publication.pdf"))
 
@@ -94,4 +102,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

@@ -31,7 +31,6 @@ mh_plot <- function(infile) {
   pheno <- str_match(infile, "^GWAS_([^-]+)-\\d")[, 2]
   d <- d[, c("markerID", "chr", "pos", "pFEM")]
 
-
   png(
     paste0(
       p_mh,
@@ -77,11 +76,11 @@ n.cores <- min(max.cores, length(fl))
 my.cluster <- parallel::makeCluster(n.cores, type = "PSOCK")
 tmp_out <- clusterCall(my.cluster, function(x) .libPaths(x), .libPaths())
 doParallel::registerDoParallel(cl = my.cluster)
-result <- foreach(infile = fl, .packages = loadedNamespaces()) %dopar% {
-  mh_plot(infile)
-}
+result <- foreach(infile = fl, .packages = loadedNamespaces()) %dopar%
+  {
+    mh_plot(infile)
+  }
 parallel::stopCluster(cl = my.cluster)
-
 
 
 # END ---------------------------------------------------------------------
@@ -89,4 +88,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

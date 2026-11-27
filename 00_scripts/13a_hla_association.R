@@ -30,9 +30,12 @@ f_out <- paste0(p_out, "GWAS_CC")
 covars <- c("sex", "age", paste0("PC", 1:10))
 covars_str <- paste0(covars, collapse = ",")
 
-walk(c(p_out), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_out),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 
 plink_command <- str_glue(
@@ -55,9 +58,12 @@ f_out <- paste0(p_out, "GWAS_SEVERITY")
 covars <- c("sex", "age", paste0("PC", 1:10))
 covars_str <- paste0(covars, collapse = ",")
 
-walk(c(p_out), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_out),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 
 plink_command <- str_glue(
@@ -77,4 +83,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

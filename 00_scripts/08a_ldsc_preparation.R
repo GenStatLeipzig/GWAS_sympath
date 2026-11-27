@@ -61,9 +61,12 @@ new_names <- c(
   "pos"
 )
 
-purrr::walk(c(p_heritability_sumstats_raw, p_heritability_sumstats_formatted), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+purrr::walk(
+  c(p_heritability_sumstats_raw, p_heritability_sumstats_formatted),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 # PROCESS GWAMA SUM STATS FILES -------------------------------------------
 
@@ -75,23 +78,24 @@ n.cores <- min(max.cores, length(fl))
 my.cluster <- parallel::makeCluster(n.cores, type = "FORK")
 tmp_out <- clusterCall(my.cluster, function(x) .libPaths(x), .libPaths())
 doParallel::registerDoParallel(cl = my.cluster)
-result <- foreach(infile = fl, .packages = loadedNamespaces()) %dopar% {
-  d <- load_data(paste0(p_data, infile))
+result <- foreach(infile = fl, .packages = loadedNamespaces()) %dopar%
+  {
+    d <- load_data(paste0(p_data, infile))
 
-  # select and change some columns
-  d <- d[, ..cols_to_keep]
-  setnames(d, new_names)
+    # select and change some columns
+    d <- d[, ..cols_to_keep]
+    setnames(d, new_names)
 
-  # output
-  fwrite(
-    d,
-    paste0(p_heritability_sumstats_raw, infile),
-    nThread = 1,
-    sep = " ",
-    col.names = T,
-    row.names = F
-  )
-}
+    # output
+    fwrite(
+      d,
+      paste0(p_heritability_sumstats_raw, infile),
+      nThread = 1,
+      sep = " ",
+      col.names = T,
+      row.names = F
+    )
+  }
 parallel::stopCluster(cl = my.cluster)
 
 # CREATE FILE FOR MUNGE STEP ----------------------------------------------
@@ -104,8 +108,16 @@ write("", munge_command_file, append = FALSE)
 
 for (infile in fl) {
   mungecom <- copy(command)
-  mungecom <- str_replace_all(mungecom, "STATS", paste0(p_heritability_sumstats_raw, infile))
-  mungecom <- str_replace_all(mungecom, "OUT", paste0(p_heritability_sumstats_formatted, str_remove(infile, "\\.tsv\\.gz")))
+  mungecom <- str_replace_all(
+    mungecom,
+    "STATS",
+    paste0(p_heritability_sumstats_raw, infile)
+  )
+  mungecom <- str_replace_all(
+    mungecom,
+    "OUT",
+    paste0(p_heritability_sumstats_formatted, str_remove(infile, "\\.tsv\\.gz"))
+  )
 
   # remove background order for last command
   if (infile == fl[length(fl)]) {
@@ -120,7 +132,13 @@ system(str_glue("chmod +x {munge_command_file}"))
 # END ---------------------------------------------------------------------
 message("\n--------------------------\n")
 message("Finished.\n")
-message("TODO: Manually activate conda envionment and run the munge_command.sh script")
+message(
+  "TODO: Manually activate conda envionment and run the munge_command.sh script"
+)
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

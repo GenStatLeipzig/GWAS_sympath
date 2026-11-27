@@ -34,9 +34,12 @@ fl <- list.files(p_data, ".tsv.gz")
 
 max.cores <- 30
 
-walk(c(p_cyto), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_cyto),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 gw_sig_threshold <- 5e-8
 sug_sig_threshold <- 1e-6
@@ -44,17 +47,30 @@ sug_sig_threshold <- 1e-6
 
 # PREPARE GENE DATA -------------------------------------------------------
 
-walk(c(p_cyto, p_out_tmp), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_cyto, p_out_tmp),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 if (extract_pos) {
   cyto_symbols <- read_excel(f_cyto) %>% as.data.table()
   cyto_symbols <- cyto_symbols[, `HGNC symbol`] %>% unique()
 
-  ensembl <- useMart("ensembl", host = "https://grch37.ensembl.org", dataset = "hsapiens_gene_ensembl")
+  ensembl <- useMart(
+    "ensembl",
+    host = "https://grch37.ensembl.org",
+    dataset = "hsapiens_gene_ensembl"
+  )
   gene_coords <- getBM(
-    attributes = c("ensembl_gene_id", "hgnc_symbol", "chromosome_name", "start_position", "end_position"),
+    attributes = c(
+      "ensembl_gene_id",
+      "hgnc_symbol",
+      "chromosome_name",
+      "start_position",
+      "end_position"
+    ),
     # filters = "hgnc_symbol",
     # values = g,
     mart = ensembl
@@ -86,10 +102,11 @@ cyto[, end := end_position + window]
 # LOAD SUMSTATS -----------------------------------------------------------
 
 future::plan(multisession, workers = min(max.cores, length(fl)))
-d <- foreach(infile = fl) %dofuture% {
-  d_tmp <- load_data(paste0(p_data, infile))
-  d_tmp
-}
+d <- foreach(infile = fl) %dofuture%
+  {
+    d_tmp <- load_data(paste0(p_data, infile))
+    d_tmp
+  }
 future::plan(sequential)
 
 names(d) <- str_match(fl, "^GWAS_([^-]+)-\\d")[, 2]
@@ -97,57 +114,65 @@ names(d) <- str_match(fl, "^GWAS_([^-]+)-\\d")[, 2]
 
 # LOOKUP ------------------------------------------------------------------
 
-res <- foreach(r = 1:nrow(cyto)) %do% {
-  d_gene <- cyto[r]
-  d_snps <- foreach(p = names(d)) %do% {
-    d_tmp <- d[[p]][chr == d_gene$chr & pos >= d_gene$start & pos <= d_gene$end]
-    d_tmp[, phenotype := p]
-    d_tmp[, gene := d_gene$hgnc_symbol]
-    d_tmp[, ensembl_id := d_gene$ensembl_gene_id]
-    d_tmp[, gene_chr := d_gene$chromosome_name]
-    d_tmp[, gene_start := d_gene$start_position]
-    d_tmp[, gene_end := d_gene$end_position]
-    d_tmp
-  }
-  d_snps <- rbindlist(d_snps)
+res <- foreach(r = 1:nrow(cyto)) %do%
+  {
+    d_gene <- cyto[r]
+    d_snps <- foreach(p = names(d)) %do%
+      {
+        d_tmp <- d[[p]][
+          chr == d_gene$chr & pos >= d_gene$start & pos <= d_gene$end
+        ]
+        d_tmp[, phenotype := p]
+        d_tmp[, gene := d_gene$hgnc_symbol]
+        d_tmp[, ensembl_id := d_gene$ensembl_gene_id]
+        d_tmp[, gene_chr := d_gene$chromosome_name]
+        d_tmp[, gene_start := d_gene$start_position]
+        d_tmp[, gene_end := d_gene$end_position]
+        d_tmp
+      }
+    d_snps <- rbindlist(d_snps)
 
-  setcolorder(
-    d_snps,
-    c(
-      "gene",
-      "ensembl_id",
-      "gene_start",
-      "gene_end",
-      "phenotype",
-      "markerID",
-      "chr",
-      "pos",
-      "effect_allele",
-      "other_allele",
-      "pFEM",
-      "betaFEM",
-      "seFEM",
-      "N",
-      "eaf",
-      "maf",
-      "impuqual"
+    setcolorder(
+      d_snps,
+      c(
+        "gene",
+        "ensembl_id",
+        "gene_start",
+        "gene_end",
+        "phenotype",
+        "markerID",
+        "chr",
+        "pos",
+        "effect_allele",
+        "other_allele",
+        "pFEM",
+        "betaFEM",
+        "seFEM",
+        "N",
+        "eaf",
+        "maf",
+        "impuqual"
+      )
     )
-  )
 
-  d_snps[, gw_sig := pFEM < gw_sig_threshold]
-  d_snps[, sug_sig := pFEM < sug_sig_threshold]
+    d_snps[, gw_sig := pFEM < gw_sig_threshold]
+    d_snps[, sug_sig := pFEM < sug_sig_threshold]
 
-  fwrite(
-    d_snps,
-    paste0(p_out_tmp, str_replace_all(fn_out, ".xlsx", paste0("_", d_gene$hgnc_symbol)), ".csv"),
-    row.names = FALSE,
-    quote = FALSE,
-    sep = ";",
-    dec = ","
-  )
+    fwrite(
+      d_snps,
+      paste0(
+        p_out_tmp,
+        str_replace_all(fn_out, ".xlsx", paste0("_", d_gene$hgnc_symbol)),
+        ".csv"
+      ),
+      row.names = FALSE,
+      quote = FALSE,
+      sep = ";",
+      dec = ","
+    )
 
-  d_snps
-}
+    d_snps
+  }
 res <- rbindlist(res)
 setorder(res, pFEM)
 
@@ -166,4 +191,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

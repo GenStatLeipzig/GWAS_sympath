@@ -20,7 +20,6 @@ setwd(p_project)
 
 # VARIABLES ---------------------------------------------------------------
 
-
 f_lit <- "_data/literature_snps.xlsx"
 f_cc <- list.files(p_data, "_cc-")
 p_out <- p_lit_lookup
@@ -32,9 +31,12 @@ if (determine_proxies) {
 
 # LOAD DATA ---------------------------------------------------------------
 
-walk(c(p_out), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_out),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 lit <- read_excel(f_lit) %>% as.data.table()
 d <- load_data(paste0(p_data, f_cc), parallelization = FALSE, qc_filter = FALSE)
 
@@ -42,12 +44,12 @@ d <- load_data(paste0(p_data, f_cc), parallelization = FALSE, qc_filter = FALSE)
 fl <- list.files(p_data, "GWAS_[death|sofa]")
 
 future::plan(multisession, workers = length(fl))
-d_sev <- foreach(infile = fl) %dofuture% {
-  d_tmp <- load_data(paste0(p_data, infile), qc_filter = FALSE)
-}
+d_sev <- foreach(infile = fl) %dofuture%
+  {
+    d_tmp <- load_data(paste0(p_data, infile), qc_filter = FALSE)
+  }
 future::plan(sequential)
 names(d_sev) <- str_match(fl, "^GWAS_([^-]+)-\\d")[, 2]
-
 
 
 # DETERMINE TAG SNPS ------------------------------------------------------
@@ -98,24 +100,24 @@ if (determine_proxies) {
 }
 
 
-
 # CASE CONTROL LOOKUP -----------------------------------------------------
 
 # collect sumstats for literature snps
-res <- foreach(snp = unique(lit$SNP)) %do% {
-  lit_snp <- copy(snp)
+res <- foreach(snp = unique(lit$SNP)) %do%
+  {
+    lit_snp <- copy(snp)
 
-  if (snp %in% names(proxies)) {
-    snp <- proxies[snp]
+    if (snp %in% names(proxies)) {
+      snp <- proxies[snp]
+    }
+    d_tmp <- d[markerID == snp]
+    if (nrow(d_tmp) == 0) {
+      d_tmp <- copy(add_row(d_tmp)) # use copy to prevent warning messages when assigning lit_snp
+    }
+    d_tmp[, literature_snp := lit_snp]
+    setcolorder(d_tmp, "literature_snp")
+    d_tmp
   }
-  d_tmp <- d[markerID == snp]
-  if (nrow(d_tmp) == 0) {
-    d_tmp <- copy(add_row(d_tmp)) # use copy to prevent warning messages when assigning lit_snp
-  }
-  d_tmp[, literature_snp := lit_snp]
-  setcolorder(d_tmp, "literature_snp")
-  d_tmp
-}
 res <- rbindlist(res)
 
 WriteXLS(
@@ -129,26 +131,28 @@ WriteXLS(
 
 # SEVERITY LOOKUP ---------------------------------------------------------
 
-res <- foreach(snp = unique(lit$SNP)) %do% {
-  lit_snp <- copy(snp)
+res <- foreach(snp = unique(lit$SNP)) %do%
+  {
+    lit_snp <- copy(snp)
 
-  if (snp %in% names(proxies)) {
-    snp <- proxies[snp]
-  }
-
-  res_tmp <- foreach(pheno = names(d_sev)) %do% {
-    d_tmp <- d_sev[[pheno]][markerID == snp]
-    d_tmp[, phenotype := pheno]
-    if (nrow(d_tmp) == 0) {
-      d_tmp <- copy(add_row(d_tmp)) # use copy to prevent warning messages when assigning lit_snp
+    if (snp %in% names(proxies)) {
+      snp <- proxies[snp]
     }
-    d_tmp[, literature_snp := lit_snp]
-    setcolorder(d_tmp, c("literature_snp", "markerID", "phenotype"))
-    d_tmp
+
+    res_tmp <- foreach(pheno = names(d_sev)) %do%
+      {
+        d_tmp <- d_sev[[pheno]][markerID == snp]
+        d_tmp[, phenotype := pheno]
+        if (nrow(d_tmp) == 0) {
+          d_tmp <- copy(add_row(d_tmp)) # use copy to prevent warning messages when assigning lit_snp
+        }
+        d_tmp[, literature_snp := lit_snp]
+        setcolorder(d_tmp, c("literature_snp", "markerID", "phenotype"))
+        d_tmp
+      }
+    res_tmp <- rbindlist(res_tmp)
+    res_tmp
   }
-  res_tmp <- rbindlist(res_tmp)
-  res_tmp
-}
 res <- rbindlist(res)
 
 WriteXLS(
@@ -164,4 +168,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

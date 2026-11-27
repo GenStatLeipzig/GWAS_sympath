@@ -39,11 +39,10 @@ qq_plot <- function(file) {
   plot_data_qq <- phenotype_data[, c("markerID", "chr", "pos", "pFEM")]
   plot_data_qq[, color := "black"]
 
-  lambda <- phenotype_data[
-    , median((betaFEM / seFEM)^2, na.rm = TRUE) / qchisq(0.5, 1)
+  lambda <- phenotype_data[,
+    median((betaFEM / seFEM)^2, na.rm = TRUE) / qchisq(0.5, 1)
   ]
   lambda <- round(lambda, 4)
-
 
   plot_data_qq <- as.data.frame(plot_data_qq)
 
@@ -57,16 +56,20 @@ qq_plot <- function(file) {
   n <- nrow(df)
   df[, observed := -log10(pvalues)]
   df[, expected := -log10(ppoints(n))]
-  df[, clower := -log10(qbeta(
-    p = (1 - ci) / 2,
-    shape1 = 1:n,
-    shape2 = n:1
-  ))]
-  df[, cupper := -log10(qbeta(
-    p = (1 + ci) / 2,
-    shape1 = 1:n,
-    shape2 = n:1
-  ))]
+  df[,
+    clower := -log10(qbeta(
+      p = (1 - ci) / 2,
+      shape1 = 1:n,
+      shape2 = n:1
+    ))
+  ]
+  df[,
+    cupper := -log10(qbeta(
+      p = (1 + ci) / 2,
+      shape1 = 1:n,
+      shape2 = n:1
+    ))
+  ]
 
   # reduce the number of points
   if (reducePointsToPlot == TRUE) {
@@ -83,7 +86,10 @@ qq_plot <- function(file) {
   log10Pe <- expression(paste("Expected -log"[10], plain(P)))
   log10Po <- expression(paste("Observed -log"[10], plain(P)))
 
-  qqplot <- ggplot2::ggplot(df, ggplot2::aes(x = expected, y = observed, color = qc)) +
+  qqplot <- ggplot2::ggplot(
+    df,
+    ggplot2::aes(x = expected, y = observed, color = qc)
+  ) +
     ggplot2::geom_ribbon(
       mapping = ggplot2::aes(
         x = expected,
@@ -93,7 +99,10 @@ qq_plot <- function(file) {
       ),
       alpha = 0.1
     ) +
-    ggplot2::geom_point(ggplot2::aes(expected, observed, col = "black"), size = 1) +
+    ggplot2::geom_point(
+      ggplot2::aes(expected, observed, col = "black"),
+      size = 1
+    ) +
     ggplot2::geom_abline(
       intercept = 0,
       slope = 1,
@@ -113,9 +122,7 @@ qq_plot <- function(file) {
     ggplot2::scale_shape_manual(values = c(1, 2)) +
     ggplot2::scale_y_continuous(breaks = scales::pretty_breaks(8)) +
     ggplot2::scale_x_continuous(breaks = scales::pretty_breaks(6)) +
-    ggplot2::ggtitle(pheno,
-      subtitle = bquote(lambda == .(lambda))
-    ) # unicode \u03BB
+    ggplot2::ggtitle(pheno, subtitle = bquote(lambda == .(lambda))) # unicode \u03BB
 
   if (!multiplot) {
     png(
@@ -148,16 +155,29 @@ n.cores <- min(max.cores, length(fl))
 my.cluster <- parallel::makeCluster(n.cores, type = "PSOCK")
 tmp_out <- clusterCall(my.cluster, function(x) .libPaths(x), .libPaths())
 doParallel::registerDoParallel(cl = my.cluster)
-plots <- foreach(file = fl, .packages = loadedNamespaces()) %dopar% {
-  qq_plot(file)
-}
+plots <- foreach(file = fl, .packages = loadedNamespaces()) %dopar%
+  {
+    qq_plot(file)
+  }
 parallel::stopCluster(cl = my.cluster)
 
 if (multiplot) {
   # save to pdf
   grid.arrange(rectGrob(), rectGrob())
-  multiplot <- marrangeGrob(plots, ncol = 3, nrow = 5, layout_matrix = matrix(1:15, 5, 3, TRUE), top = NULL)
-  ggsave(paste0(path_mh_plots, "qq_plots_publication.pdf"), multiplot, width = 210, height = 297, units = "mm")
+  multiplot <- marrangeGrob(
+    plots,
+    ncol = 3,
+    nrow = 5,
+    layout_matrix = matrix(1:15, 5, 3, TRUE),
+    top = NULL
+  )
+  ggsave(
+    paste0(path_mh_plots, "qq_plots_publication.pdf"),
+    multiplot,
+    width = 210,
+    height = 297,
+    units = "mm"
+  )
 }
 
 # END ---------------------------------------------------------------------
@@ -165,4 +185,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

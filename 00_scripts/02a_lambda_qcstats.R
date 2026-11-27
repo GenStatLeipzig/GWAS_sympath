@@ -31,10 +31,17 @@ f_out <- "lambda_snp_numbers.xlsx"
 # FUNCTIONS ---------------------------------------------------------------
 
 perform_post_meta_qc <- function(infile) {
-  d <- load_data(paste0(p_data, infile), qc_filter = FALSE, parallelization = TRUE)
+  d <- load_data(
+    paste0(p_data, infile),
+    qc_filter = FALSE,
+    parallelization = TRUE
+  )
   d_fil <- d[qc_pass == TRUE]
 
-  lambda_fil <- d_fil[!is.na(pFEM), median((betaFEM / seFEM)^2, na.rm = TRUE) / qchisq(0.5, 1)]
+  lambda_fil <- d_fil[
+    !is.na(pFEM),
+    median((betaFEM / seFEM)^2, na.rm = TRUE) / qchisq(0.5, 1)
+  ]
 
   pheno <- str_match(infile, "^GWAS_([^-]+)-\\d")[, 2]
 
@@ -59,9 +66,10 @@ message("\n--------------------------\n")
 message("Collecting SNP numbers...\n")
 
 future::plan(multisession, workers = min(max.cores, length(fl)))
-stats <- foreach(infile = fl) %dofuture% {
-  perform_post_meta_qc(infile)
-}
+stats <- foreach(infile = fl) %dofuture%
+  {
+    perform_post_meta_qc(infile)
+  }
 future::plan(sequential)
 
 stats <- rbindlist(stats)
@@ -79,4 +87,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

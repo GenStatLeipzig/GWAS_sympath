@@ -27,9 +27,12 @@ fl <- list.files(p_heritability_sumstats_formatted, pattern = ".sumstats.gz")
 template <- "00_scripts/helper_scripts/ldsr_template.txt"
 script <- str_glue("{p_heritability}ldsr_command.sh")
 
-walk(c(p_heritability_results), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_heritability_results),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 # CREATE COMMAND ----------------------------------------------------------
 
@@ -54,4 +57,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

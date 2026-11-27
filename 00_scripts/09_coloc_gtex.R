@@ -25,7 +25,6 @@
 # 3. Apply QC criteria, filter for respective gene, find overlap between sterol and GE snp set
 # 4. Perform COLOC
 
-
 # INIT --------------------------------------------------------------------
 
 rm(list = ls())
@@ -92,9 +91,9 @@ list_eqtl_genes <- function(r) {
   region_id <- loci[r, region]
   index_snp <- loci[r, markerID]
 
-
   # select proximate genes
-  f_anno <- list.files(p_annotation,
+  f_anno <- list.files(
+    p_annotation,
     pattern = str_glue("proximate_genes.*_region_{region_id}_.*\\.txt$"), # replace : for non rsIDs to match file name
     full.names = T
   )
@@ -111,8 +110,12 @@ list_eqtl_genes <- function(r) {
   stopifnot(length(f_anno) == 1)
   anno <- fread(f_anno)
 
-  genes <- anno[`cistrans` == "cis" &
-    study == "GTEx_V8", genesymbol] %>% unique()
+  genes <- anno[
+    `cistrans` == "cis" &
+      study == "GTEx_V8",
+    genesymbol
+  ] %>%
+    unique()
   genes <- data.table(genesymbol = c(genes1, genes))
   genes <- unique(genes)
   genes <- genes[genesymbol != ""]
@@ -124,7 +127,10 @@ list_eqtl_genes <- function(r) {
   # Ensembl ID for each gene (start by direct match of gene symbol than search for
   # aliases if none found)
   for (g in 1:nrow(genes)) {
-    ensblID <- gene_id_conv[`Approved symbol` == genes[g, genesymbol], `Ensembl gene ID`]
+    ensblID <- gene_id_conv[
+      `Approved symbol` == genes[g, genesymbol],
+      `Ensembl gene ID`
+    ]
     if (genes[g, genesymbol] %in% names(custom_assignment)) {
       ensblID <- custom_assignment[genes[g, genesymbol]]
     }
@@ -205,22 +211,34 @@ perform_eqtl_coloc <- function(r, pheno_type) {
       )
     )
     # format ID
-    d_sterols[, markerID := ifelse(str_starts(markerID, "rs"),
-      str_split_i(markerID, ":", 1),
-      paste0("chr", markerID)
-    )]
+    d_sterols[,
+      markerID := ifelse(
+        str_starts(markerID, "rs"),
+        str_split_i(markerID, ":", 1),
+        paste0("chr", markerID)
+      )
+    ]
     d_sterols <- d_sterols[!is.na(pFEM)]
 
     # add alternative allele information from unconditional data
     d_tmp <- d_zoo[[gene_table[r, pheno]]]
-    d_sterols <- merge(d_sterols, d_tmp[, .(markerID, effect_allele, other_allele)], by = "markerID", all.x = TRUE, sort = FALSE, suffixes = c("", "_uncond"))
+    d_sterols <- merge(
+      d_sterols,
+      d_tmp[, .(markerID, effect_allele, other_allele)],
+      by = "markerID",
+      all.x = TRUE,
+      sort = FALSE,
+      suffixes = c("", "_uncond")
+    )
     stopifnot(all(d_sterols$effect_allele == d_sterols$effect_allele_uncond))
     d_sterols[, effect_allele_uncond := NULL]
   } else {
     d_sterols <- d_zoo[[gene_table[r, pheno]]]
-    d_sterols <- d_sterols[(chr == gene_table[r, chr]) &
-      (pos >= gene_table[r, start]) &
-      (pos <= gene_table[r, end])]
+    d_sterols <- d_sterols[
+      (chr == gene_table[r, chr]) &
+        (pos >= gene_table[r, start]) &
+        (pos <= gene_table[r, end])
+    ]
   }
   # select columns that intersect between conditional and unconditional format
   d_sterols <- d_sterols[, c(
@@ -238,16 +256,23 @@ perform_eqtl_coloc <- function(r, pheno_type) {
   setorder(d_sterols, pos)
 
   d_gtx <- tissue_data[[gene_table[r, tissue]]]
-  d_gtx <- d_gtx[maf > qtl_maf_filter &
-    chr == gene_table[r, chr] & # TODO
-    ensemblID == gene_table[r, ensemblID]]
+  d_gtx <- d_gtx[
+    maf > qtl_maf_filter &
+      chr == gene_table[r, chr] & # TODO
+      ensemblID == gene_table[r, ensemblID]
+  ]
 
   # remove duplicates
   dupl <- d_gtx$pos[duplicated(d_gtx$pos)]
   d_gtx <- d_gtx[!(pos %in% dupl)]
 
   # collect common snps by matching of position and alleles
-  common_snps <- merge(d_sterols[, c("markerID", "effect_allele", "other_allele", "pos")], d_gtx[, c("variant_id", "a1", "a2", "pos")], by = "pos", all = FALSE)
+  common_snps <- merge(
+    d_sterols[, c("markerID", "effect_allele", "other_allele", "pos")],
+    d_gtx[, c("variant_id", "a1", "a2", "pos")],
+    by = "pos",
+    all = FALSE
+  )
   common_snps[, allele_match := FALSE]
   common_snps[a1 == effect_allele & a2 == other_allele, allele_match := TRUE]
   common_snps[a1 == other_allele & a2 == effect_allele, allele_match := TRUE]
@@ -309,7 +334,6 @@ perform_eqtl_coloc <- function(r, pheno_type) {
     snp = d_gtx$chrPosID
   )
 
-
   # check_dataset(gwas1)
   # check_dataset(gwas2)
   coloc_result <- coloc.abf(gwas1, gwas2)
@@ -355,17 +379,21 @@ n.cores <- min(max.cores, length(fl))
 my.cluster <- parallel::makeCluster(n.cores, type = "FORK")
 tmp_out <- clusterCall(my.cluster, function(x) .libPaths(x), .libPaths())
 doParallel::registerDoParallel(cl = my.cluster)
-d_zoo <- foreach(infile = fl, .packages = packages) %dopar% {
-  d <- load_data(paste0(p_data, infile))
-  d
-}
+d_zoo <- foreach(infile = fl, .packages = packages) %dopar%
+  {
+    d <- load_data(paste0(p_data, infile))
+    d
+  }
 parallel::stopCluster(cl = my.cluster)
 names(d_zoo) <- phenos
 rm(phenos)
 
-walk(c(p_coloc_qtl), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
+walk(
+  c(p_coloc_qtl),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 
 # PREPARE LOCI ------------------------------------------------------------
@@ -388,9 +416,10 @@ setorder(loci, region)
 message("\n--------------------------\n")
 message("Create genelist...\n")
 
-gene_table <- foreach(r = 1:nrow(loci)) %do% {
-  list_eqtl_genes(r)
-}
+gene_table <- foreach(r = 1:nrow(loci)) %do%
+  {
+    list_eqtl_genes(r)
+  }
 gene_table <- rbindlist(gene_table)
 
 message(
@@ -427,30 +456,47 @@ tg <- as.data.table(tg)
 names(tg) <- c("genesymbol", "tissue")
 setkey(tg, "genesymbol")
 
-gene_table <- merge(gene_table, tg, by = "genesymbol", all = FALSE, allow.cartesian = TRUE, sort = FALSE)
+gene_table <- merge(
+  gene_table,
+  tg,
+  by = "genesymbol",
+  all = FALSE,
+  allow.cartesian = TRUE,
+  sort = FALSE
+)
 gene_table[, tissue := as.character(tissue)]
 
 # add information about conditional variants
-gene_table <- merge(gene_table, loci[, .(use_cond_stats, file, region, markerID)], by.x = c("region", "snp"), by.y = c("region", "markerID"), all.x = TRUE, sort = FALSE)
+gene_table <- merge(
+  gene_table,
+  loci[, .(use_cond_stats, file, region, markerID)],
+  by.x = c("region", "snp"),
+  by.y = c("region", "markerID"),
+  all.x = TRUE,
+  sort = FALSE
+)
 
 # as memory is to limited to load all gtex tissues at once we will do the following process
 # for a subset of tissues that is loaded in parallel
 # on angmar splitting two groups of tissues should be enough
 gene_table_ori <- copy(gene_table)
 
-set_size <- switch(server,
-  "angmar" = 20,
-  "forostar" = 10,
-  10
-)
+set_size <- switch(server, "angmar" = 20, "forostar" = 10, 10)
 
 # create bins of tissues of equal size
 if (set_size >= length(tissues_complete)) {
   tissue_sets <- list(tissues_complete)
 } else {
-  tissue_sets <- rep(1:floor(length(tissues_complete) / set_size), each = set_size)
+  tissue_sets <- rep(
+    1:floor(length(tissues_complete) / set_size),
+    each = set_size
+  )
   if (length(tissues_complete) %% set_size != 0) {
-    tissue_sets <- rep(max(tissue_sets) + 1, length(tissues_complete) %% set_size) %>% c(tissue_sets, .)
+    tissue_sets <- rep(
+      max(tissue_sets) + 1,
+      length(tissues_complete) %% set_size
+    ) %>%
+      c(tissue_sets, .)
   }
   tissue_sets <- split(tissues_complete, f = tissue_sets) %>% as.list()
 }
@@ -462,50 +508,61 @@ for (tissue_filter in tissue_sets) {
 
   gene_table <- gene_table_ori[tissue %in% tissue_filter]
 
-
   # load GTEx data for selected tissues
   tissues <- unique(gene_table$tissue)
 
   n.cores <- min(length(tissues), max.cores)
   my.cluster <- parallel::makeCluster(n.cores, type = "PSOCK")
-  tmp_out <- clusterCall(my.cluster, function(x) {
-    .libPaths(x)
-  }, .libPaths())
+  tmp_out <- clusterCall(
+    my.cluster,
+    function(x) {
+      .libPaths(x)
+    },
+    .libPaths()
+  )
   doParallel::registerDoParallel(cl = my.cluster)
-  tissue_data <- foreach(t = tissues, .packages = packages) %dopar% {
-    f_tissue <- list.files(p_gtx, pattern = str_glue("{t}\\.allpairs\\.txt\\.gz$"))
-    d <- fread(paste0(p_gtx, f_tissue), nThread = 1)
-    d[, ensemblID := str_remove(gene_id, "\\..+$")]
-    d <- d[ensemblID %in% gene_table$ensemblID] # filter for genes that are present in credible sets to lower burden on memory
+  tissue_data <- foreach(t = tissues, .packages = packages) %dopar%
+    {
+      f_tissue <- list.files(
+        p_gtx,
+        pattern = str_glue("{t}\\.allpairs\\.txt\\.gz$")
+      )
+      d <- fread(paste0(p_gtx, f_tissue), nThread = 1)
+      d[, ensemblID := str_remove(gene_id, "\\..+$")]
+      d <- d[ensemblID %in% gene_table$ensemblID] # filter for genes that are present in credible sets to lower burden on memory
 
-    pos_data <- transpose(str_split(d$variant_id, "_"))
-    d[, chr := str_remove(pos_data[[1]], "chr")]
-    d[, chr := as.numeric(str_replace(chr, "X", "23"))]
-    d[, pos := as.numeric(pos_data[[2]])]
-    d[, a1 := pos_data[[3]]]
-    d[, a2 := pos_data[[4]]]
-    d[, n_samples := round((ma_count / maf) / 2, 1)]
+      pos_data <- transpose(str_split(d$variant_id, "_"))
+      d[, chr := str_remove(pos_data[[1]], "chr")]
+      d[, chr := as.numeric(str_replace(chr, "X", "23"))]
+      d[, pos := as.numeric(pos_data[[2]])]
+      d[, a1 := pos_data[[3]]]
+      d[, a2 := pos_data[[4]]]
+      d[, n_samples := round((ma_count / maf) / 2, 1)]
 
-    # lift positions to hg19 to be conform with pneumonia data
-    d_lift <- d[, .(chr, pos, variant_id)] %>% unique()
-    setnames(d_lift, "variant_id", "snps")
-    d_lift <- liftOVerHg38TOHg19(d_lift, try_unlifted_via_ensembl = FALSE, return_as_data_table = TRUE)
-    d <- merge(
-      d,
-      d_lift[, .(snps, chr_hg19, pos_hg19)],
-      by.x = "variant_id",
-      by.y = "snps",
-      all.x = TRUE,
-      sort = FALSE
-    )
-    setnames(
-      d,
-      c("chr", "pos", "chr_hg19", "pos_hg19"),
-      c("chr_hg38", "pos_hg38", "chr", "pos")
-    )
+      # lift positions to hg19 to be conform with pneumonia data
+      d_lift <- d[, .(chr, pos, variant_id)] %>% unique()
+      setnames(d_lift, "variant_id", "snps")
+      d_lift <- liftOVerHg38TOHg19(
+        d_lift,
+        try_unlifted_via_ensembl = FALSE,
+        return_as_data_table = TRUE
+      )
+      d <- merge(
+        d,
+        d_lift[, .(snps, chr_hg19, pos_hg19)],
+        by.x = "variant_id",
+        by.y = "snps",
+        all.x = TRUE,
+        sort = FALSE
+      )
+      setnames(
+        d,
+        c("chr", "pos", "chr_hg19", "pos_hg19"),
+        c("chr_hg38", "pos_hg38", "chr", "pos")
+      )
 
-    d
-  }
+      d
+    }
   parallel::stopCluster(cl = my.cluster)
   names(tissue_data) <- tissues
 
@@ -522,13 +579,13 @@ for (tissue_filter in tissue_sets) {
   cat("TODO: ", nrow(gene_table), " entries\n")
   sink(file = NULL) # close the log file
 
-
   # do not use parallel processing as copying the eQTL data takes to much memory
 
-  coloc_result <- foreach(r = 1:nrow(gene_table), .packages = packages) %do% {
-    pheno_type <- pheno_types[gene_table[r, pheno]]
-    perform_eqtl_coloc(r, pheno_type)
-  }
+  coloc_result <- foreach(r = 1:nrow(gene_table), .packages = packages) %do%
+    {
+      pheno_type <- pheno_types[gene_table[r, pheno]]
+      perform_eqtl_coloc(r, pheno_type)
+    }
 
   coloc_result <- rbindlist(coloc_result)
   final_output <- cbind(gene_table, coloc_result)
@@ -546,14 +603,18 @@ for (tissue_filter in tissue_sets) {
 }
 
 
-
 # COMBINE THE RESULTS -----------------------------------------------------
 
-tissue_files <- list.files(p_coloc_qtl, "eqtl_coloc_tissueset", full.names = TRUE)
+tissue_files <- list.files(
+  p_coloc_qtl,
+  "eqtl_coloc_tissueset",
+  full.names = TRUE
+)
 
-result <- foreach(f = tissue_files) %do% {
-  d <- fread(f, dec = ",")
-}
+result <- foreach(f = tissue_files) %do%
+  {
+    d <- fread(f, dec = ",")
+  }
 result <- rbindlist(result)
 
 setorder(result, region, genesymbol, tissue)
@@ -563,7 +624,13 @@ result[, colocalization := PP.H4.abf >= coloc_threshold]
 
 result[, file := NULL]
 
-WriteXLS(result, paste0(p_coloc_qtl, "eqtl_coloc_combined.xlsx"), AdjWidth = TRUE, AutoFilter = T, BoldHeaderRow = T)
+WriteXLS(
+  result,
+  paste0(p_coloc_qtl, "eqtl_coloc_combined.xlsx"),
+  AdjWidth = TRUE,
+  AutoFilter = T,
+  BoldHeaderRow = T
+)
 
 
 # END ---------------------------------------------------------------------
@@ -571,4 +638,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

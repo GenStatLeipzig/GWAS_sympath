@@ -44,19 +44,28 @@ get_value <- function(d, pattern = "", parentheses = FALSE) {
 
 # COLLECT INFORMATION -----------------------------------------------------
 
-results <- foreach(infile = fl) %do% {
-  d <- readLines(paste0(p_heritability_results, infile))
-  phenotype <- str_match(infile, "(.+)_h2\\.log")[2]
+results <- foreach(infile = fl) %do%
+  {
+    d <- readLines(paste0(p_heritability_results, infile))
+    phenotype <- str_match(infile, "(.+)_h2\\.log")[2]
 
-  h2 <- get_value(d, "h2:")
-  h2_se <- get_value(d, "h2:", parentheses = TRUE)
-  lambda <- get_value(d, "Lambda GC:")
-  mean_chisq <- get_value(d, "Mean Chi\\^2:")
-  intercept <- get_value(d, "Intercept:")
-  intercept_se <- get_value(d, "Intercept:", parentheses = TRUE)
+    h2 <- get_value(d, "h2:")
+    h2_se <- get_value(d, "h2:", parentheses = TRUE)
+    lambda <- get_value(d, "Lambda GC:")
+    mean_chisq <- get_value(d, "Mean Chi\\^2:")
+    intercept <- get_value(d, "Intercept:")
+    intercept_se <- get_value(d, "Intercept:", parentheses = TRUE)
 
-  res <- data.table(phenotype, h2, h2_se, intercept, intercept_se, lambda, mean_chisq)
-}
+    res <- data.table(
+      phenotype,
+      h2,
+      h2_se,
+      intercept,
+      intercept_se,
+      lambda,
+      mean_chisq
+    )
+  }
 results <- rbindlist(results)
 
 # calculate p-values (one-sided test, as h2 can only be greater than 0)
@@ -87,4 +96,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

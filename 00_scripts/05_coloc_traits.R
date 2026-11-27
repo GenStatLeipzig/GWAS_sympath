@@ -51,7 +51,11 @@ pheno_types <- c(
 # FUNCTIONS ---------------------------------------------------------------
 
 perform_coloc_if_multiple_traits <- function(r) {
-  all_phenos <- str_split(loci[r, phenotypes_in_region], " \\| ", simplify = TRUE)
+  all_phenos <- str_split(
+    loci[r, phenotypes_in_region],
+    " \\| ",
+    simplify = TRUE
+  )
   secondary_phenos <- setdiff(all_phenos, loci[r, top_phenotype])
 
   if (length(secondary_phenos) > 0) {
@@ -62,37 +66,44 @@ perform_coloc_if_multiple_traits <- function(r) {
       full.names = TRUE
     )
     d1 <- load_data(f1, parallelization = FALSE)
-    d1 <- d1[chr == loci[r, chr] &
-      pos >= loci[r, region_start] & pos <= loci[r, region_end]]
+    d1 <- d1[
+      chr == loci[r, chr] &
+        pos >= loci[r, region_start] &
+        pos <= loci[r, region_end]
+    ]
     setorder(d1, pos, markerID)
-    coloc_results <- foreach(sec_pheno = secondary_phenos) %do% {
-      f2 <- list.files(
-        p_data,
-        pattern = str_glue("GWAS_{sec_pheno}-.*\\.tsv\\.gz$"),
-        full.names = TRUE
-      )
-      d2 <- load_data(f2, parallelization = FALSE)
-      d2 <- d2[chr == loci[r, chr] &
-        pos >= loci[r, region_start] & pos <= loci[r, region_end]]
-      setorder(d2, pos, markerID)
-      coloc_result <- perform_coloc(
-        d1,
-        d2,
-        col_names = col_names,
-        type1 = pheno_types[loci[r, top_phenotype]],
-        type2 = pheno_types[sec_pheno],
-        calculate_varbeta = TRUE
-      )
+    coloc_results <- foreach(sec_pheno = secondary_phenos) %do%
+      {
+        f2 <- list.files(
+          p_data,
+          pattern = str_glue("GWAS_{sec_pheno}-.*\\.tsv\\.gz$"),
+          full.names = TRUE
+        )
+        d2 <- load_data(f2, parallelization = FALSE)
+        d2 <- d2[
+          chr == loci[r, chr] &
+            pos >= loci[r, region_start] &
+            pos <= loci[r, region_end]
+        ]
+        setorder(d2, pos, markerID)
+        coloc_result <- perform_coloc(
+          d1,
+          d2,
+          col_names = col_names,
+          type1 = pheno_types[loci[r, top_phenotype]],
+          type2 = pheno_types[sec_pheno],
+          calculate_varbeta = TRUE
+        )
 
-      description <- data.table(
-        locus_id = loci[r, region],
-        locus = loci[r, cytoband],
-        top_phenotype = loci[r, top_phenotype],
-        secondary_phenotype = sec_pheno
-      )
-      coloc_result <- cbind(description, coloc_result)
-      coloc_result
-    }
+        description <- data.table(
+          locus_id = loci[r, region],
+          locus = loci[r, cytoband],
+          top_phenotype = loci[r, top_phenotype],
+          secondary_phenotype = sec_pheno
+        )
+        coloc_result <- cbind(description, coloc_result)
+        coloc_result
+      }
     coloc_results <- rbindlist(coloc_results)
     return(coloc_results)
   } else {
@@ -107,9 +118,10 @@ perform_coloc_if_multiple_traits <- function(r) {
 
 get_first_position <- function(v) {
   ids <- unique(v)
-  indices <- foreach(id = ids, .combine = c) %do% {
-    min(which(v == id))
-  }
+  indices <- foreach(id = ids, .combine = c) %do%
+    {
+      min(which(v == id))
+    }
   names(indices) <- ids
   return(indices)
 }
@@ -124,12 +136,17 @@ if (!visualization_only) {
 
   loci <- fread(paste0(p_locusdef, fn_locusdef), dec = ",")
 
-  result <- foreach(r = 1:nrow(loci)) %do% {
-    perform_coloc_if_multiple_traits(r)
-  }
+  result <- foreach(r = 1:nrow(loci)) %do%
+    {
+      perform_coloc_if_multiple_traits(r)
+    }
   result <- rbindlist(result, fill = TRUE)
-  result[, max_support := names(.SD)[max.col(.SD, ties.method = "last")], .SDcols = hypo_cols]
-  result[, above_threshold := do.call(pmax, .SD) > coloc_threshold,
+  result[,
+    max_support := names(.SD)[max.col(.SD, ties.method = "last")],
+    .SDcols = hypo_cols
+  ]
+  result[,
+    above_threshold := do.call(pmax, .SD) > coloc_threshold,
     .SDcols = hypo_cols
   ]
 
@@ -157,10 +174,16 @@ if (!visualization_only) {
 d <- fread(paste0(p_coloc_traits, fn_out), dec = ",")
 
 plot_data <- as.matrix(d[, ..hypo_cols])
-rownames(plot_data) <- str_glue("{d[['locus_id']]}: {d[['locus']]}\n {d[['top_phenotype']]}~{d[['secondary_phenotype']]}")
+rownames(plot_data) <- str_glue(
+  "{d[['locus_id']]}: {d[['locus']]}\n {d[['top_phenotype']]}~{d[['secondary_phenotype']]}"
+)
 plot_data <- t(plot_data)
 
-pdf(paste0(p_coloc_traits, str_replace_all(fn_out, "\\.csv$", ".pdf")), height = 8, width = 15)
+pdf(
+  paste0(p_coloc_traits, str_replace_all(fn_out, "\\.csv$", ".pdf")),
+  height = 8,
+  width = 15
+)
 pheatmap(
   plot_data,
   cluster_rows = FALSE,
@@ -177,4 +200,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

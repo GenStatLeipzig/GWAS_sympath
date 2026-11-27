@@ -26,14 +26,15 @@ fn_out <- "summary_hla_assoc.xlsx"
 
 # ANALYSIS ----------------------------------------------------------------
 
-res <- foreach(infile = fl) %do% {
-  d <- fread(paste0(p_hla_sumstats, infile))
+res <- foreach(infile = fl) %do%
+  {
+    d <- fread(paste0(p_hla_sumstats, infile))
 
-  # filter for HLA alleles
-  d <- d[str_detect(ID, "HLA_")]
-  d[, pheno := infile]
-  d
-}
+    # filter for HLA alleles
+    d <- d[str_detect(ID, "HLA_")]
+    d[, pheno := infile]
+    d
+  }
 res <- rbindlist(res, fill = TRUE)
 
 # perform bonferroni correction on the number of tested alleles per resolution
@@ -55,9 +56,28 @@ if (!all(res$MACH_R2 > 0.8)) {
 }
 
 res <- res[, c(
-  "#CHROM", "POS", "ID", "resolution", "REF", "ALT", "A1", "A1_CASE_CT", "A1_CTRL_CT",
-  "A1_FREQ", "A1_CASE_FREQ", "A1_CTRL_FREQ", "MACH_R2",
-  "OBS_CT", "BETA", "SE", "L95", "U95", "P", "significance_threshold", "signif_bonferroni", "pheno"
+  "#CHROM",
+  "POS",
+  "ID",
+  "resolution",
+  "REF",
+  "ALT",
+  "A1",
+  "A1_CASE_CT",
+  "A1_CTRL_CT",
+  "A1_FREQ",
+  "A1_CASE_FREQ",
+  "A1_CTRL_FREQ",
+  "MACH_R2",
+  "OBS_CT",
+  "BETA",
+  "SE",
+  "L95",
+  "U95",
+  "P",
+  "significance_threshold",
+  "signif_bonferroni",
+  "pheno"
 )]
 
 # output
@@ -78,4 +98,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)

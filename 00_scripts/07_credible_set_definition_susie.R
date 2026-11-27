@@ -31,11 +31,12 @@ loci <- fread(paste0(p_locusdef, fn_locusdef), dec = ",")
 phasing <- "unphased" # can be 'phased' or 'unphased'. Determines whether rsq is calculated based on haplotype frequency (phased) or just the correlation of dosages (unphased). In practice differences should be low. For susie we will use unphased the correlation matrix R in the code examples is calculated from unphased correlation.
 square_r <- "" # either '2' for r^2 or '' for r.
 
-walk(c(p_susie, p_susie_ld, p_susie_out), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
-
-
+walk(
+  c(p_susie, p_susie_ld, p_susie_out),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
 
 
 # LOAD DATA ---------------------------------------------------------------
@@ -50,31 +51,37 @@ n.cores <- min(max.cores, length(fl))
 my.cluster <- parallel::makeCluster(n.cores, type = "PSOCK")
 tmp_out <- clusterCall(my.cluster, function(x) .libPaths(x), .libPaths())
 doParallel::registerDoParallel(cl = my.cluster)
-d_phenotype <- foreach(infile = fl, .packages = loadedNamespaces()) %dopar% {
-  d <- load_data(paste0(p_data, infile))
-  d[, plinkID := NULL] # remove plink ID as this will be attached from bim file later
-  d
-}
+d_phenotype <- foreach(infile = fl, .packages = loadedNamespaces()) %dopar%
+  {
+    d <- load_data(paste0(p_data, infile))
+    d[, plinkID := NULL] # remove plink ID as this will be attached from bim file later
+    d
+  }
 parallel::stopCluster(cl = my.cluster)
 
 names(d_phenotype) <- phenos
 
 
-
 # CREDIBLE SET DEFINITION WITH SUSIE --------------------------------------
-
 
 message("\n--------------------------\n")
 message("Perform SUSIE...\n")
-message("Pay attention to lambda (or s) values. Values near one indicate allele mismatches between LD reference and regression.")
+message(
+  "Pay attention to lambda (or s) values. Values near one indicate allele mismatches between LD reference and regression."
+)
 
 for (r in 1:nrow(loci)) {
   region <- loci[r]
   snps <- d_phenotype[[region$top_phenotype]]
-  snps <- snps[chr == region$chr & pos >= region$region_start & pos <= region$region_end]
+  snps <- snps[
+    chr == region$chr & pos >= region$region_start & pos <= region$region_end
+  ]
 
   ## merge the plink SNP IDs ####
-  bim <- fread(str_glue("{p_plink}LIFE_Adult_chr{region$chr}.bim"), nThread = max.cores)
+  bim <- fread(
+    str_glue("{p_plink}LIFE_Adult_chr{region$chr}.bim"),
+    nThread = max.cores
+  )
   setnames(bim, c("chr", "plinkID", "?", "pos", "a1", "a2"))
   snps <- merge(snps, bim, by = c("chr", "pos"), all.x = TRUE)
   snps[, matching_alleles := FALSE]
@@ -87,21 +94,34 @@ for (r in 1:nrow(loci)) {
   snp_id_match <- snps[, .(markerID, plinkID)]
 
   # calculate LD matrix ####
-  f_out_snps <- str_glue("{p_susie_ld}snp_list_region_{region$region}_{region$top_phenotype}.txt")
+  f_out_snps <- str_glue(
+    "{p_susie_ld}snp_list_region_{region$region}_{region$top_phenotype}.txt"
+  )
   writeLines(snps[, plinkID], f_out_snps)
 
-  f_out_snp_id_conversion <- str_glue("{p_susie_ld}snp_id_conversion_region_{region$region}_{region$top_phenotype}.csv")
+  f_out_snp_id_conversion <- str_glue(
+    "{p_susie_ld}snp_id_conversion_region_{region$region}_{region$top_phenotype}.csv"
+  )
   fwrite(snp_id_match, f_out_snp_id_conversion)
 
-  f_out_matrix <- str_glue("{p_susie_ld}LD_matrix_region_{region$region}_{region$top_phenotype}")
-  plink_ld_command <- str_glue("{p_plink_exe} --bfile {paste0(p_plink, 'LIFE_Adult_chr', region$chr)} --extract {f_out_snps} --r{square_r}-{phasing} square --out {f_out_matrix}") # do not use r2
+  f_out_matrix <- str_glue(
+    "{p_susie_ld}LD_matrix_region_{region$region}_{region$top_phenotype}"
+  )
+  plink_ld_command <- str_glue(
+    "{p_plink_exe} --bfile {paste0(p_plink, 'LIFE_Adult_chr', region$chr)} --extract {f_out_snps} --r{square_r}-{phasing} square --out {f_out_matrix}"
+  ) # do not use r2
   system(plink_ld_command, ignore.stdout = TRUE)
 
   # perform SUISE ####
 
   # prepare LD matrix
-  ld_matrix <- fread(str_glue("{f_out_matrix}.{phasing}.vcor{ifelse(square_r == '2', 2, 1)}")) %>% as.matrix()
-  ld_snps <- readLines(str_glue("{f_out_matrix}.{phasing}.vcor{ifelse(square_r == '2', 2, 1)}.vars"))
+  ld_matrix <- fread(str_glue(
+    "{f_out_matrix}.{phasing}.vcor{ifelse(square_r == '2', 2, 1)}"
+  )) %>%
+    as.matrix()
+  ld_snps <- readLines(str_glue(
+    "{f_out_matrix}.{phasing}.vcor{ifelse(square_r == '2', 2, 1)}.vars"
+  ))
   snp_convert <- snp_id_match$markerID
   names(snp_convert) <- snp_id_match$plinkID
   ld_snps <- snp_convert[ld_snps]
@@ -109,7 +129,11 @@ for (r in 1:nrow(loci)) {
   colnames(ld_matrix) <- ld_snps
 
   # LD matrix might not be positive semi-definite as we are not using an in-sample LD matrix (XtX)
-  s <- estimate_s_rss(snps$betaFEM / snps$seFEM, R = ld_matrix, n = Mode(snps$N))
+  s <- estimate_s_rss(
+    snps$betaFEM / snps$seFEM,
+    R = ld_matrix,
+    n = Mode(snps$N)
+  )
 
   stopifnot(all(snps$markerID == ld_snps))
 
@@ -124,7 +148,12 @@ for (r in 1:nrow(loci)) {
 
   # results formatting ####
   # create pip plot to visualize credible sets
-  png(str_glue("{p_susie_out}pip_plot_region_{region$region}.png"), width = 2000, height = 2000, pointsize = 24)
+  png(
+    str_glue("{p_susie_out}pip_plot_region_{region$region}.png"),
+    width = 2000,
+    height = 2000,
+    pointsize = 24
+  )
   susie_plot(res, y = "PIP")
   dev.off()
 
@@ -133,7 +162,9 @@ for (r in 1:nrow(loci)) {
   for (i in seq_along(res)) {
     cs <- res[[i]]
     cs_meta_ids <- snps$markerID[cs]
-    f_out <- str_glue("{p_susie_out}region_{region$region}_{region$top_phenotype}_cs_{i}.txt")
+    f_out <- str_glue(
+      "{p_susie_out}region_{region$region}_{region$top_phenotype}_cs_{i}.txt"
+    )
     writeLines(cs_meta_ids, f_out)
   }
 
@@ -145,13 +176,14 @@ for (r in 1:nrow(loci)) {
 
 fl <- list.files(p_susie_out, ".txt")
 
-res <- foreach(infile = fl) %do% {
-  d <- readLines(paste0(p_susie_out, infile))
-  region <- str_match(infile, "region_(\\d+)_")[2] %>% as.numeric()
-  cs <- str_match(infile, "_cs_(\\d+)\\.")[2] %>% as.numeric()
+res <- foreach(infile = fl) %do%
+  {
+    d <- readLines(paste0(p_susie_out, infile))
+    region <- str_match(infile, "region_(\\d+)_")[2] %>% as.numeric()
+    cs <- str_match(infile, "_cs_(\\d+)\\.")[2] %>% as.numeric()
 
-  tmp <- data.table(region = region, cs = cs, size = length(d))
-}
+    tmp <- data.table(region = region, cs = cs, size = length(d))
+  }
 res <- rbindlist(res)
 
 WriteXLS(
@@ -167,4 +199,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)
