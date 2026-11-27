@@ -29,7 +29,7 @@ sug_sig <- 1e-6
 nom_sig <- 0.05
 
 pheno_renaming <- c(
-  "cc" = "cc",
+  "cc" = "susceptibility",
   "death_icu" = "mort_icu_d28",
   "death" = "mort_d28",
   "sofa_d0" = "sofa_d0",
@@ -39,15 +39,23 @@ pheno_renaming <- c(
 
 fn_out <- "clusterplot.pdf"
 
+exclude_sofa_all <- TRUE # exclude sofa_all for revision
+
 # LOAD DATA ---------------------------------------------------------------
+
+if (exclude_sofa_all) {
+  fl <- fl[!str_detect(fl, "sofa_all")]
+  pheno_renaming <- pheno_renaming[pheno_renaming != "sofa_all"]
+}
 
 loci <- fread(paste0(p_locusdef, fn_locusdef), dec = ",")
 
 future::plan(multisession, workers = min(max.cores, length(fl)))
-d <- foreach(infile = fl) %dofuture% {
-  d_tmp <- load_data(paste0(p_data, infile), qc_filter = FALSE) # no qc filter to ensure snp is present in all phenotypes
-  d_tmp
-}
+d <- foreach(infile = fl) %dofuture%
+  {
+    d_tmp <- load_data(paste0(p_data, infile), qc_filter = FALSE) # no qc filter to ensure snp is present in all phenotypes
+    d_tmp
+  }
 future::plan(sequential)
 
 names(d) <- str_match(fl, "^GWAS_([^-]+)-\\d")[, 2]
@@ -79,8 +87,15 @@ d_plot[pval < gw_sig, sig_level := "genome-wide"]
 # convert to factor to keep order of phenotypes and snps
 
 d_plot[, variant := factor(d_plot$variant, levels = unique(d_plot$variant))]
-d_plot[, phenotype_newname := factor(d_plot$phenotype_newname, levels = unique(d_plot$phenotype_newname))]
-d_plot[, phenotype := factor(d_plot$phenotype, levels = unique(d_plot$phenotype))]
+d_plot[,
+  phenotype_newname := factor(
+    d_plot$phenotype_newname,
+    levels = unique(d_plot$phenotype_newname)
+  )
+]
+d_plot[,
+  phenotype := factor(d_plot$phenotype, levels = unique(d_plot$phenotype))
+]
 
 # create axis labels
 labels_x <- pheno_renaming[levels(d_plot$phenotype)]
@@ -89,14 +104,19 @@ names(labels_x) <- levels(d_plot$phenotype)
 labels_y <- c()
 for (snp in levels(d_plot$variant)) {
   snp_tmp <- loci[markerID == snp]
-  labels_y[snp] <- str_glue("Locus {snp_tmp$region}: {snp_tmp$cytoband} - {snp_tmp$markerID}")
+  labels_y[snp] <- str_glue(
+    "Locus {snp_tmp$region}: {snp_tmp$cytoband} - {snp_tmp$markerID}"
+  )
 }
 
 # collect data of top-phenotypes
 d_plot[, is_top_pheno := FALSE]
 for (r in 1:nrow(loci)) {
   row <- loci[r]
-  d_plot[variant == row$markerID & phenotype == row$top_phenotype, is_top_pheno := TRUE]
+  d_plot[
+    variant == row$markerID & phenotype == row$top_phenotype,
+    is_top_pheno := TRUE
+  ]
 }
 
 # prepare effect direction
@@ -175,22 +195,28 @@ plot2 <- ggplot(d_plot, aes(x = phenotype, y = variant, fill = sig_level)) +
     size = 6
   ) +
   theme_minimal() +
-  theme(axis.text.x = element_text(
-    angle = 90,
-    vjust = 0.5,
-    hjust = 1,
-    size = 16,
-    color = c("black", rep("red", 2), rep("blue", 4))
-  )) +
-  theme(axis.text.y = element_text(
-    size = 16
-  )) +
+  theme(
+    axis.text.x = element_text(
+      angle = 90,
+      vjust = 0.5,
+      hjust = 1,
+      size = 19,
+      color = c("black", rep("red", 2), rep("blue", 4))
+    )
+  ) +
+  theme(
+    axis.text.y = element_text(
+      size = 19
+    )
+  ) +
   theme(
     legend.title = element_text(size = 16),
     legend.text = element_text(size = 16)
   ) +
   theme(axis.title.x = element_blank()) +
   theme(axis.title.y = element_blank()) +
+  theme(axis.text.x = element_text(hjust = 0)) +
+  theme(axis.text.y = element_text(hjust = 0)) +
   theme(panel.grid.major = element_blank()) +
   theme(legend.position = "left") +
   scale_x_discrete(labels = labels_x, position = "top") +
@@ -200,14 +226,21 @@ plot2
 
 # SAVE PLOT ---------------------------------------------------------------
 
-walk(c(p_heatmap), ~ if (!dir.exists(.x)) {
-  dir.create(.x, recursive = TRUE)
-})
-ggsave(paste0(p_heatmap, fn_out), plot = plot2, height = 7, width = 12)
+walk(
+  c(p_heatmap),
+  ~ if (!dir.exists(.x)) {
+    dir.create(.x, recursive = TRUE)
+  }
+)
+ggsave(paste0(p_heatmap, fn_out), plot = plot2, height = 8, width = 13)
 
 # END ---------------------------------------------------------------------
 message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)
