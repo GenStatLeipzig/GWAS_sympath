@@ -1,6 +1,6 @@
 # GWAS of community-acquired pneumonia (CAP) susceptibility and severity in the SYMPATH project
 
-This repository contains analysis code used for the GWAS of CAP severity and susceptibility. 
+This repository contains analysis code used for the GWAS of CAP severity and susceptibility.
 
 > [!NOTE]
 > The in-house annotation pipeline used for harmonization and credible set annotation will  will not be provided.
@@ -12,7 +12,7 @@ This repository contains analysis code used for the GWAS of CAP severity and sus
 
 ## General information
 
-All scripts are included in the 00_scripts folder. Results are written into appropriate folder at the projectpath level. 
+All scripts are included in the 00_scripts folder. Results are written into appropriate folder at the projectpath level.
 
 **00_source.R:** Includes project parameters (file paths, quality control parameters, libraries, and helper functions).
 
@@ -26,7 +26,7 @@ All scripts are included in the 00_scripts folder. Results are written into appr
 
 **Step 02:** Quality control and plotting
 
-**Step 03:** Locus definition 
+**Step 03:** Locus definition
 
 **Step 04:** Regional association plots
 
@@ -42,7 +42,7 @@ All scripts are included in the 00_scripts folder. Results are written into appr
 
 **Step 10:** Lookup of literature variants
 
-**Step 11:** Creation of Figure for associations across traits 
+**Step 11:** Creation of Figure for associations across traits
 
 **Step 12:** Lookup of cytokine genes
 
@@ -51,6 +51,8 @@ All scripts are included in the 00_scripts folder. Results are written into appr
 **Step 14:** Power analysis
 
 **Step 15:** PCA comparision with 1000Genomes
+
+**Step 16:** MAMBA and roboustness
 
 ## Disclaimer
 
