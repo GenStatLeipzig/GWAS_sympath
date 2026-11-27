@@ -74,7 +74,10 @@ p_pipeline_templates <- paste0(p_pipeline_scripts, "templates/")
 # heritability
 p_heritability <- "08_heritability/"
 p_heritability_sumstats_raw <- paste0(p_heritability, "sumstats_raw/")
-p_heritability_sumstats_formatted <- paste0(p_heritability, "sumstats_formatted/")
+p_heritability_sumstats_formatted <- paste0(
+  p_heritability,
+  "sumstats_formatted/"
+)
 p_heritability_results <- paste0(p_heritability, "ldsc_output/")
 
 # eQTL colocalisation
@@ -100,6 +103,15 @@ p_power <- "14_power/"
 # pca plot
 p_pca <- "15_pca_plot/"
 p_pca_prep <- paste0(p_pca, "prep/")
+
+# mamba
+p_mamba <- "16_mamba/"
+p_mamba_prep <- paste0(p_mamba, "gwas/")
+p_mamba_sample <- paste0(p_mamba_prep, "samplefiles/")
+
+# progress with smoking covar
+p_progress_smoker <- paste0(p_mamba, "gwas_progress_smoker/")
+fn_progress_smoker_sample <- "progress_smoking.sample"
 
 #  R library and R packages -----------------------------------------------
 
@@ -144,7 +156,10 @@ packages <- c(
   "genpwr",
   "metafor",
   "biomaRt",
-  "LDlinkR", 
+  "LDlinkR",
+  "scales",
+  "ggmagnify",
+  "mamba",
   "MendelianRandomization"
 )
 
