@@ -28,7 +28,7 @@ d_loci <- fread(paste0(p_locusdef, fn_locusdef), dec = ",")
 
 
 # plot all phenos instead of only the top-phenotype
-phenos <- c("sofa_all", "sofa_d0_d4", "sofa_d0", "death", "death_icu", "cc")
+phenos <- c("sofa_d0_d4", "sofa_d0", "death", "death_icu", "cc") # sofa_all was dropped during revision
 
 unsupported_loci <- c("6q21")
 
@@ -48,12 +48,17 @@ message("\n--------------------------\n")
 message("Loading data...\n")
 
 future::plan(multisession, workers = max.cores)
-d_pheno <- foreach(pheno = phenos) %dofuture% {
-  file_tmp <- list.files(p_data, pattern = str_glue("GWAS_{pheno}-"), full.names = TRUE)
-  stopifnot(length(file_tmp) == 1)
-  d_tmp <- load_data(file_tmp)
-  d_tmp[, phenotype := pheno]
-}
+d_pheno <- foreach(pheno = phenos) %dofuture%
+  {
+    file_tmp <- list.files(
+      p_data,
+      pattern = str_glue("GWAS_{pheno}-"),
+      full.names = TRUE
+    )
+    stopifnot(length(file_tmp) == 1)
+    d_tmp <- load_data(file_tmp)
+    d_tmp[, phenotype := pheno]
+  }
 future::plan(sequential)
 
 # names(d_pheno) <- sig_phenos
@@ -72,7 +77,11 @@ d_pheno <- d_pheno[, .(markerID, chr, pos, pFEM, phenotype)] %>%
   # select(-chrlength) %>%
   # Temporarily add the cumulative length of each chromosome to the initial
   # dataset
-  left_join(d_pheno[, .(markerID, chr, pos, pFEM, phenotype)], ., by = c("chr" = "chr")) %>%
+  left_join(
+    d_pheno[, .(markerID, chr, pos, pFEM, phenotype)],
+    .,
+    by = c("chr" = "chr")
+  ) %>%
   # Sort by chr then position
   arrange(chr, pos) %>%
   # Add the position to the cumulative chromosome length to get the position of
@@ -109,9 +118,21 @@ d_loci_raw[, novel := TRUE] #  all loci are novel
 dupl_cytos <- cand_genes$Cytoband[duplicated(cand_genes$Cytoband)]
 
 cand_genes <- unique(cand_genes)
-d_loci_raw <- merge(d_loci_raw, cand_genes, by.x = "cytoband", by.y = "Cytoband", all.x = TRUE, sort = FALSE)
-d_loci_raw[, label := map2_chr(cytoband, top_phenotype, ~ str_glue("{.x} - {.y}"))]
-d_loci_raw[!is.na(Gene), label := map2_chr(label, Gene, ~ str_glue("{.x}\n{.y}"))]
+d_loci_raw <- merge(
+  d_loci_raw,
+  cand_genes,
+  by.x = "cytoband",
+  by.y = "Cytoband",
+  all.x = TRUE,
+  sort = FALSE
+)
+d_loci_raw[,
+  label := map2_chr(cytoband, top_phenotype, ~ str_glue("{.x} - {.y}"))
+]
+d_loci_raw[
+  !is.na(Gene),
+  label := map2_chr(label, Gene, ~ str_glue("{.x}\n{.y}"))
+]
 # d_loci_raw[, label := map2_chr(cytoband, top_phenotype, ~ str_glue("{.x}\n{.y}"))]
 
 # update phenotype names
@@ -122,7 +143,7 @@ d_loci_raw[, label := str_replace(label, "death", "mort_d28")]
 message("\n--------------------------\n")
 message("Creating circos plot...\n")
 
-pdf(paste0(p_meta_stats, fn_out), width = 12, height = 12)
+pdf(paste0(p_meta_stats, fn_out), width = 12, height = 13)
 
 circos.par("track.height" = 0.3) # increase track height form default 0.2
 
@@ -148,7 +169,14 @@ cols[str_detect(d_loci_raw$top_phenotype, "sofa")] <- "blue"
 cols[str_detect(d_loci_raw$top_phenotype, "death")] <- "red"
 
 locus_annot <- d_loci_raw[, .(chr_plot, region_start, region_end, label)]
-circos.genomicLabels(locus_annot, labels.column = 4, side = "outside", cex = sizes, font = fonts, col = cols)
+circos.genomicLabels(
+  locus_annot,
+  labels.column = 4,
+  side = "outside",
+  cex = sizes,
+  font = fonts,
+  col = cols
+)
 
 # add ideogramms
 circos.genomicIdeogram(species = "hg19", track.height = mm_h(4))
@@ -163,7 +191,8 @@ d_plot[color == "darkred", color := "blue"]
 
 circos.track(
   ylim = c(2, maxp + 1),
-  panel.fun = function(x, y) { # add genome-wide significance line
+  panel.fun = function(x, y) {
+    # add genome-wide significance line
     circos.lines(x = CELL_META$xlim, y = rep(-log10(5e-8), 2), col = "darkred")
     circos.genomicAxis("top", direction = "inside")
   }
@@ -219,7 +248,7 @@ circos.yaxis(side = "left", sector.index = "chr1", labels.cex = 0.8)
 
 legend(
   "bottomleft",
-  legend = c("SOFA related", "death related"),
+  legend = c("SOFA related", "mortality related"),
   fill = c("blue", "red"),
   cex = 1.5
 )
@@ -232,4 +261,8 @@ message("\n--------------------------\n")
 message("Finished.\n")
 
 # sessionInfo()
-message("\nTOTAL TIME : ", round(difftime(Sys.time(), time0, units = "hours"), 2), " hours")
+message(
+  "\nTOTAL TIME : ",
+  round(difftime(Sys.time(), time0, units = "hours"), 2),
+  " hours"
+)
