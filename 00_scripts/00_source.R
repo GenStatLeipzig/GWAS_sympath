@@ -86,6 +86,7 @@ p_coloc_qtl <- "09_eqtl_coloc/"
 
 # lookup of literature index variants
 p_lit_lookup <- "10_literature_lookup/"
+p_lit_lookup_add <- paste0(p_lit_lookup, "lookup_additional_phenotypes/") # lookup of more distant phenotypes
 
 # clusterplot
 p_heatmap <- "11_clusterplot/"

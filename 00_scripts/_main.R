@@ -60,7 +60,10 @@ source("00_scripts/09_coloc_gtex.R")
 
 # COMPARISON WITH LITERATURE ----------------------------------------------
 
-source("00_scripts/10_literature_lookup.R")
+source("00_scripts/10a_literature_lookup.R")
+source("00_scripts/10b_prepare_additional_phenos.R")
+source("00_scripts/10c_literature_lookup_additional_phenotypes.R")
+source("00_scripts/10d_summary_lookup_add.R")
 
 # FIGURES -----------------------------------------------------------------
 
@@ -85,6 +88,23 @@ source("00_scripts/13b_hla_assoc_summary.R")
 
 source("00_scripts/14a_power_comparison_studysize.R")
 source("00_scripts/14b_power_expected_variants.R")
+
+
+# PCA PLOT ---------------------------------------------------------------
+
+source("00_scripts/15a_calculate_pca.R")
+source("00_scripts/15b_pca_plot.R")
+
+
+# ANALYSES OF ROBOUSTNESS ------------------------------------------------
+
+source("00_scripts/16a_single_study_gwas.R")
+source("00_scripts/16b_pruning.R")
+source("00_scripts/16c_mamba.R")
+source("00_scripts/16d_forest_plots.R")
+source("00_scripts/16e_sensitivity_progress.R")
+source("00_scripts/16f_progress_smoking.R")
+source("00_scripts/16g_progress_smoking_summary.R")
 
 # END ---------------------------------------------------------------------
 message("\n--------------------------\n")
